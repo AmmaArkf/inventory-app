@@ -1,0 +1,60 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          install: mingw-w64-x86_64-gcc
+      - name: Сборка
+        run: |
+          windres app.rc -O coff -o app.res
+          g++ -std=c++17 -O2 -Wall -Wextra -municode -mwindows -static main.cpp app.res -o inventory.exe -lcomctl32 -ldwmapi -luxtheme -lgdi32 -lcomdlg32 -lshell32
+      - uses: actions/upload-artifact@v4
+        with:
+          name: inventory-windows
+          path: inventory.exe
+
+  linux:
+    # Приложение написано на Win32 API, поэтому на Linux оно собирается кросс-компилятором
+    # в тот же inventory.exe (запускается под Wine).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Установка mingw-w64
+        run: sudo apt-get update && sudo apt-get install -y g++-mingw-w64-x86-64
+      - name: Сборка
+        run: |
+          x86_64-w64-mingw32-windres app.rc -O coff -o app.res
+          x86_64-w64-mingw32-g++ -std=c++17 -O2 -Wall -Wextra -municode -mwindows -static main.cpp app.res -o inventory.exe -lcomctl32 -ldwmapi -luxtheme -lgdi32 -lcomdlg32 -lshell32
+      - uses: actions/upload-artifact@v4
+        with:
+          name: inventory-linux-cross
+          path: inventory.exe
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: inventory-windows
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: inventory.exe

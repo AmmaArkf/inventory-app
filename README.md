@@ -13,3 +13,7 @@ windres app.rc -O coff -o app.res
 g++ -std=c++17 -O2 -municode -mwindows main.cpp app.res -o inventory.exe -lcomctl32 -ldwmapi -luxtheme -lgdi32 -lcomdlg32 -lshell32
 ```
 `console_version.cpp` — первая, консольная версия.
+
+## Автосборка
+
+GitHub Actions собирает проект при каждом push: на Windows (MSYS2/MinGW) и на Linux (кросс-компиляция mingw-w64). Приложение использует Win32 API, поэтому нативной Linux-версии нет; Linux-сборка выдаёт тот же `inventory.exe` (запускается через Wine). Готовые файлы лежат в артефактах запуска, а при теге `v*` публикуется релиз.
