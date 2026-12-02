@@ -1,0 +1,5 @@
+*.exe
+*.res
+*.log
+*.bak
+inventory.txt

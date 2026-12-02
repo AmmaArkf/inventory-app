@@ -1,0 +1,26 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Ресурсы (манифест)",
+      "type": "process",
+      "command": "windres",
+      "args": ["app.rc", "-O", "coff", "-o", "app.res"],
+      "options": { "cwd": "${workspaceFolder}" }
+    },
+    {
+      "label": "Собрать inventory",
+      "type": "process",
+      "command": "g++",
+      "args": [
+        "-std=c++17", "-O2", "-Wall", "-municode", "-mwindows",
+        "main.cpp", "app.res", "-o", "inventory.exe",
+        "-lcomctl32", "-ldwmapi", "-luxtheme", "-lgdi32", "-lcomdlg32", "-lshell32"
+      ],
+      "options": { "cwd": "${workspaceFolder}" },
+      "dependsOn": "Ресурсы (манифест)",
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": ["$gcc"]
+    }
+  ]
+}
